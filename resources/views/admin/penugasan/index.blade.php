@@ -42,7 +42,7 @@
         </thead>
         <tbody class="divide-y divide-gray-50">
             @forelse($mataKuliahs as $mk)
-            <tr class="hover:bg-gray-50" id="row-mk-{{ $mk->id }}">
+            <tr class="hover:bg-gray-50" id="row-mk-{{ $mk->id }}" data-toggle-url="{{ route('admin.penugasan.toggle', $mk) }}">
                 <td class="px-4 py-3 font-mono text-gray-700 text-xs">{{ $mk->kode_rps }}</td>
                 <td class="px-4 py-3 font-medium text-gray-800">{{ $mk->nama }}</td>
                 <td class="px-3 py-3 text-center text-gray-500">{{ $mk->semester }}</td>
@@ -53,7 +53,8 @@
                         @foreach($mk->dosens as $d)
                         <span class="inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-medium">
                             {{ $d->name }}
-                            <button onclick="toggleDosen({{ $mk->id }}, {{ $d->id }})"
+                            <button type="button" onclick="removeDosen({{ $mk->id }}, {{ $d->id }})"
+                                title="Hapus penugasan"
                                 class="ml-0.5 text-gray-400 hover:text-red-500 leading-none">&times;</button>
                         </span>
                         @endforeach
@@ -70,10 +71,11 @@
                             <option value="{{ $d->id }}">{{ $d->name }}{{ $d->nip ? ' ('.$d->nip.')' : '' }}</option>
                             @endforeach
                         </select>
-                        <button onclick="addDosen({{ $mk->id }})" class="btn-primary btn-sm">
+                        <button type="button" id="btn-add-{{ $mk->id }}" onclick="addDosen({{ $mk->id }})" class="btn-primary btn-sm">
                             Tugaskan
                         </button>
                     </div>
+                    <p id="msg-{{ $mk->id }}" class="mt-1 text-xs hidden"></p>
                 </td>
             </tr>
             @empty
@@ -87,43 +89,110 @@
 </div>
 
 <script>
-const CSRF = '{{ csrf_token() }}';
+const CSRF = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '{{ csrf_token() }}';
 
-async function toggleDosen(mkId, userId) {
-    await doToggle(mkId, userId);
+function setFeedback(mkId, message, isError = false) {
+    const el = document.getElementById('msg-' + mkId);
+    if (!el) return;
+    if (!message) {
+        el.textContent = '';
+        el.className = 'mt-1 text-xs hidden';
+        return;
+    }
+    el.textContent = message;
+    el.className = 'mt-1 text-xs ' + (isError ? 'text-red-600' : 'text-green-600');
 }
+
+async function removeDosen(mkId, userId) {
+    await doToggle(mkId, userId, 'detach');
+}
+
 async function addDosen(mkId) {
     const sel = document.getElementById('sel-' + mkId);
-    const userId = sel.value;
-    if (!userId) return;
-    await doToggle(mkId, userId);
-    sel.value = '';
+    const btn = document.getElementById('btn-add-' + mkId);
+    const userId = sel ? sel.value : '';
+    if (!userId) {
+        setFeedback(mkId, 'Pilih dosen terlebih dahulu.', true);
+        return;
+    }
+    if (btn) btn.disabled = true;
+    setFeedback(mkId, '');
+    const ok = await doToggle(mkId, userId, 'attach');
+    if (ok && sel) {
+        sel.value = '';
+    }
+    if (btn) btn.disabled = false;
 }
 
-async function doToggle(mkId, userId) {
-    const res  = await fetch(`/admin/penugasan/${mkId}/toggle`, {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
-        body:    JSON.stringify({ user_id: userId }),
-    });
-    const json = await res.json();
-    if (!json.ok) return;
-    renderDosens(mkId, json.dosens);
+async function doToggle(mkId, userId, action = 'toggle') {
+    const row = document.getElementById('row-mk-' + mkId);
+    const url = row?.dataset.toggleUrl;
+    if (!url) {
+        setFeedback(mkId, 'URL penugasan tidak ditemukan.', true);
+        return false;
+    }
+
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRF-TOKEN': CSRF,
+            },
+            body: JSON.stringify({ user_id: Number(userId), action }),
+        });
+
+        let json = null;
+        try {
+            json = await res.json();
+        } catch (_) {
+            json = null;
+        }
+
+        if (!res.ok || !json || !json.ok) {
+            const errMsg = res.status === 419
+                ? 'Sesi kedaluwarsa. Silakan muat ulang halaman.'
+                : (json?.message || `Gagal menyimpan penugasan (kode ${res.status}).`);
+            setFeedback(mkId, errMsg, true);
+            return false;
+        }
+
+        renderDosens(mkId, json.dosens);
+        setFeedback(mkId, action === 'detach' ? 'Penugasan dihapus.' : 'Dosen berhasil ditugaskan.');
+        setTimeout(() => setFeedback(mkId, ''), 2500);
+        return true;
+    } catch (err) {
+        setFeedback(mkId, 'Terjadi gangguan jaringan. Silakan coba lagi.', true);
+        return false;
+    }
 }
 
 function renderDosens(mkId, dosens) {
     const container = document.getElementById('dosens-' + mkId);
     if (!container) return;
-    // hapus semua chip + no-dosen label
     container.innerHTML = '';
-    if (dosens.length === 0) {
-        container.innerHTML = '<span class="text-xs text-gray-300 italic">Belum ditugaskan</span>';
+    if (!dosens || dosens.length === 0) {
+        const empty = document.createElement('span');
+        empty.className = 'text-xs text-gray-300 italic';
+        empty.textContent = 'Belum ditugaskan';
+        container.appendChild(empty);
         return;
     }
     dosens.forEach(d => {
         const span = document.createElement('span');
         span.className = 'inline-flex items-center gap-1 px-2.5 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-medium';
-        span.innerHTML = `${d.name} <button onclick="toggleDosen(${mkId}, ${d.id})" class="ml-0.5 text-gray-400 hover:text-red-500 leading-none">&times;</button>`;
+        span.appendChild(document.createTextNode(d.name + ' '));
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = 'Hapus penugasan';
+        btn.className = 'ml-0.5 text-gray-400 hover:text-red-500 leading-none';
+        btn.textContent = '×';
+        btn.addEventListener('click', () => removeDosen(mkId, d.id));
+
+        span.appendChild(btn);
         container.appendChild(span);
     });
 }

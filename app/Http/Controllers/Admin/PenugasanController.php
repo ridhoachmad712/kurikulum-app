@@ -52,20 +52,33 @@ class PenugasanController extends Controller
     public function toggle(Request $request, MataKuliah $mataKuliah): JsonResponse
     {
         $data = $request->validate([
-            'user_id' => 'required|exists:users,id',
+            'user_id' => 'required|integer|exists:users,id',
+            'action'  => 'nullable|in:attach,detach,toggle',
         ]);
 
-        $exists = $mataKuliah->dosens()->where('user_id', $data['user_id'])->exists();
+        $userId = (int) $data['user_id'];
+        $action = $data['action'] ?? 'toggle';
 
-        if ($exists) {
-            $mataKuliah->dosens()->detach($data['user_id']);
+        if ($action === 'attach') {
+            $mataKuliah->dosens()->syncWithoutDetaching([$userId]);
+            $attached = true;
+        } elseif ($action === 'detach') {
+            $mataKuliah->dosens()->detach($userId);
             $attached = false;
         } else {
-            $mataKuliah->dosens()->attach($data['user_id']);
-            $attached = true;
+            $exists = $mataKuliah->dosens()->where('users.id', $userId)->exists();
+            if ($exists) {
+                $mataKuliah->dosens()->detach($userId);
+                $attached = false;
+            } else {
+                $mataKuliah->dosens()->attach($userId);
+                $attached = true;
+            }
         }
 
-        $dosens = $mataKuliah->dosens()->get(['users.id', 'name', 'nip']);
+        $dosens = $mataKuliah->dosens()
+            ->orderBy('name')
+            ->get(['users.id', 'name', 'nip']);
 
         return response()->json(['ok' => true, 'attached' => $attached, 'dosens' => $dosens]);
     }
