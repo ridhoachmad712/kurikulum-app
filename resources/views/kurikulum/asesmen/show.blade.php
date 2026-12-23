@@ -644,7 +644,7 @@ function updateColumnTotals() {
 async function postCpmk(cpmkId) {
     const body = {};
     FIELDS.forEach(f => body[f] = parseFloat(document.getElementById(f + '-' + cpmkId)?.value || 0) || 0);
-    const res = await fetch(`/kurikulum/api/cpmk/${cpmkId}/asesmen`, {
+    const res = await fetch(`{{ url('kurikulum/api/cpmk') }}/${cpmkId}/asesmen`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
         body:    JSON.stringify(body),

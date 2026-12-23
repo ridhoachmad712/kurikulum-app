@@ -367,7 +367,7 @@ async function addSubCpmk() {
 async function saveEdit(id) {
     const val = document.getElementById('desc-input-' + id).value.trim();
     if (!val) return;
-    const res = await fetch(`/kurikulum/api/sub-cpmk/${id}`, {
+    const res = await fetch(`{{ url('kurikulum/api/sub-cpmk') }}/${id}`, {
         method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
         body:   JSON.stringify({ deskripsi: val }),
     });
@@ -387,7 +387,7 @@ function cancelEdit(id) {
 }
 async function deleteSubCpmk(id, kode) {
     if (!confirm(`Hapus ${kode}?\nKoneksi CPMK, CLO, dan bobot asesmen akan ikut terhapus.\nLanjutkan?`)) return;
-    const res = await fetch(`/kurikulum/api/sub-cpmk/${id}`, {
+    const res = await fetch(`{{ url('kurikulum/api/sub-cpmk') }}/${id}`, {
         method: 'DELETE', headers: { 'X-CSRF-TOKEN': CSRF },
     });
     if ((await res.json()).ok) {
@@ -398,7 +398,7 @@ async function deleteSubCpmk(id, kode) {
 
 /* ── Tabel Matriks — Hubungkan sel ───────────────────────────────── */
 async function connectCell(scId, cpmkId) {
-    const res  = await fetch(`/kurikulum/api/sub-cpmk/${scId}/cpmk-relation`, {
+    const res  = await fetch(`{{ url('kurikulum/api/sub-cpmk') }}/${scId}/cpmk-relation`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
         body:   JSON.stringify({ cpmk_id: cpmkId, has_relation: true }),
     });
@@ -438,7 +438,7 @@ async function connectCell(scId, cpmkId) {
 /* ── Tabel Matriks — Lepas koneksi ──────────────────────────────── */
 async function disconnectCell(scId, cpmkId) {
     if (!confirm('Lepas koneksi ini?\nBobot yang sudah diisi akan dihapus.')) return;
-    const res  = await fetch(`/kurikulum/api/sub-cpmk/${scId}/cpmk-relation`, {
+    const res  = await fetch(`{{ url('kurikulum/api/sub-cpmk') }}/${scId}/cpmk-relation`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
         body:   JSON.stringify({ cpmk_id: cpmkId, has_relation: false }),
     });
@@ -484,7 +484,7 @@ async function saveTableBobot(scId, cpmkId) {
     const bobot  = parseFloat(inp?.value) || 0;   // kosong / 0 → auto (null di backend)
     const autoVal = parseFloat(CPMK_META[cpmkId]?.bobot_per_sub) || 0;
 
-    const res  = await fetch(`/kurikulum/api/sub-cpmk/${scId}/bobot`, {
+    const res  = await fetch(`{{ url('kurikulum/api/sub-cpmk') }}/${scId}/bobot`, {
         method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
         body:   JSON.stringify({ cpmk_id: cpmkId, bobot }),
     });
@@ -567,7 +567,7 @@ async function saveClo(scId, cloId) {
 
     let json;
     try {
-        const res = await fetch(`/kurikulum/api/sub-cpmk/${scId}/clo`, {
+        const res = await fetch(`{{ url('kurikulum/api/sub-cpmk') }}/${scId}/clo`, {
             method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF },
             body:   JSON.stringify({ clo_id: cloId }),
         });

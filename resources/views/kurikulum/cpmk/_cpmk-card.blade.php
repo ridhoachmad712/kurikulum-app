@@ -76,7 +76,7 @@ function cancelEdit(id) {
 async function saveEdit(id) {
     const val = document.getElementById('desc-input-'+id).value.trim();
     if (!val) return;
-    await fetch(`/kurikulum/api/cpmk/${id}`, {
+    await fetch(`{{ url('kurikulum/api/cpmk') }}/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}', 'Accept': 'application/json' },
         body: JSON.stringify({ deskripsi: val }),

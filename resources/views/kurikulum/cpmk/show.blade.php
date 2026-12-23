@@ -397,7 +397,7 @@ async function submitAddCpmk() {
         const cpmkId = data.cpmk.id;
         // 2. Set relasi CPL yang dipilih (parallel)
         await Promise.all(selectedIds.map(cplId =>
-            fetch(`/kurikulum/api/cpmk/${cpmkId}/cpl-relation`, {
+            fetch(`{{ url('kurikulum/api/cpmk') }}/${cpmkId}/cpl-relation`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
                 body: JSON.stringify({ cpl_id: cplId, has_relation: true }),
@@ -420,7 +420,7 @@ document.addEventListener('keydown', e => {
 // ── Delete CPMK ───────────────────────────────────────────────────
 async function deleteCpmk(id, kode) {
     if (!confirm(`Hapus ${kode}?\n\nSemua data turunan berikut akan ikut terhapus permanen:\n• Sub-CPMK di bawah ${kode}\n• CLO yang dipilih per Sub-CPMK\n• Bobot asesmen per Sub-CPMK\n• Relasi CPL\n\nLanjutkan?`)) return;
-    await fetch(`/kurikulum/api/cpmk/${id}`, {
+    await fetch(`{{ url('kurikulum/api/cpmk') }}/${id}`, {
         method: 'DELETE',
         headers: { 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
     });
@@ -440,7 +440,7 @@ async function toggleCpl(btn, cpmkId, cplId) {
     setCheckStyle(btn, newVal);
 
     try {
-        const res = await fetch(`/kurikulum/api/cpmk/${cpmkId}/cpl-relation`, {
+        const res = await fetch(`{{ url('kurikulum/api/cpmk') }}/${cpmkId}/cpl-relation`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
             body: JSON.stringify({ cpl_id: cplId, has_relation: newVal }),
@@ -611,7 +611,7 @@ async function simpanSemuaBobot() {
         const cplId  = inp.dataset.cpl;
         const bobot  = parseFloat(inp.value) || 0;
         promises.push(
-            fetch(`/kurikulum/api/cpmk/${cpmkId}/bobot`, {
+            fetch(`{{ url('kurikulum/api/cpmk') }}/${cpmkId}/bobot`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': CSRF, 'Accept': 'application/json' },
                 body: JSON.stringify({ cpl_id: cplId, bobot }),
